@@ -21,6 +21,7 @@ parser.add_argument("fontstack", action="store", nargs='+', help="list of font f
 parser.add_argument("--2bit", dest="is2Bit", action="store_true", help="generate 2-bit greyscale bitmap instead of 1-bit black and white.")
 parser.add_argument("--additional-intervals", dest="additional_intervals", action="append", help="Additional code point intervals to export as min,max. This argument can be repeated.")
 parser.add_argument("--compress", dest="compress", action="store_true", help="Compress glyph bitmaps using DEFLATE with group-based compression.")
+parser.add_argument("--group-max-bytes", dest="group_max_bytes", type=int, default=65536, help="Uncompressed size cap per compression group. The embedded hot-group fallback mallocs one group at a time, so fonts rendered without prewarm (UI fonts) should use a small cap (e.g. 8192).")
 parser.add_argument("--force-autohint", dest="force_autohint", action="store_true", help="Force FreeType auto-hinter instead of native font hinting. Improves stem width consistency for fonts with weak or no native TrueType hints.")
 parser.add_argument("--pnum", dest="pnum", action="store_true", help="Use proportional numerals (pnum OpenType feature) instead of default tabular figures. Reduces visual gaps between digits in running prose.")
 args = parser.parse_args()
@@ -825,10 +826,11 @@ if compress:
         (0xFFFD, 0xFFFD),   # Replacement Character
     ]
 
-    # 64 KB cap: large enough to hold any single built-in script group with
-    # headroom, small enough to be a comfortable transient malloc on the
-    # ESP32-C3.
-    GROUP_MAX_UNCOMPRESSED_BYTES = 65536
+    # Default 64 KB cap: large enough to hold any single built-in script group
+    # with headroom, small enough to be a comfortable transient malloc on the
+    # ESP32-C3. Fonts drawn without a prewarm pass (UI fonts) should pass a
+    # much smaller --group-max-bytes so the hot-group fallback stays cheap.
+    GROUP_MAX_UNCOMPRESSED_BYTES = args.group_max_bytes
 
     def get_script_group(code_point):
         for i, (start, end) in enumerate(SCRIPT_GROUP_RANGES):

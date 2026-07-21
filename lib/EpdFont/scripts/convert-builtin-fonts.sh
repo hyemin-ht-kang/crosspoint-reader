@@ -46,10 +46,14 @@ for size in ${UI_FONT_SIZES[@]}; do
     # fontconvert prunes the requested Hangul blocks to the glyphs it provides.
     korean_path="../builtinFonts/source/NotoSansKR/NotoSansKR-${style}.otf"
     output_path="../builtinFonts/${font_name}.h"
+    # UI fonts are drawn without a prewarm pass, so the decompressor's
+    # hot-group fallback mallocs one group per miss: keep groups small
+    # (8KB) so that transient stays cheap on the ESP32-C3 heap.
     python fontconvert.py $font_name $size $font_path $hebrew_path $viet_path $korean_path \
       --additional-intervals 0x05D0,0x05EA \
       --additional-intervals 0x3131,0x3163 \
-      --additional-intervals 0xAC00,0xD7A3 > $output_path
+      --additional-intervals 0xAC00,0xD7A3 \
+      --2bit --compress --group-max-bytes 8192 > $output_path
     echo "Generated $output_path"
   done
 done
@@ -62,7 +66,8 @@ python fontconvert.py notosans_8_regular 8 \
   ../builtinFonts/source/NotoSansKR/NotoSansKR-Regular.otf \
   --additional-intervals 0x05D0,0x05EA \
   --additional-intervals 0x3131,0x3163 \
-  --additional-intervals 0xAC00,0xD7A3 > ../builtinFonts/notosans_8_regular.h
+  --additional-intervals 0xAC00,0xD7A3 \
+  --2bit --compress --group-max-bytes 8192 > ../builtinFonts/notosans_8_regular.h
 
 echo ""
 echo "Running compression verification..."
